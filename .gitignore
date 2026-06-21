@@ -1,0 +1,33 @@
+# --- Local dev Postgres (project-local cluster; never commit data or binaries) ---
+backend/.pgdata/
+backend/.pglog
+tools/pg/
+
+# --- Go build artifacts ---
+backend/server
+backend/server.exe
+*.exe
+*.test
+*.out
+backend/*.log
+backend/*.err
+backend/server.pid
+
+# --- Frontend build artifacts ---
+frontend/dist/
+
+# --- Environment ---
+.env
+backend/.env
+
+# --- Node / React Native frontend ---
+frontend/node_modules/
+frontend/.expo/
+npm-debug.log*
+yarn-error.log*
+
+# --- Editor / OS ---
+.DS_Store
+.vscode/
+.idea/
+Thumbs.db
