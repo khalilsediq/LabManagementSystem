@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 import {FlatList, StyleSheet, Text, View} from 'react-native';
 
-import {Badge, Banner, Button, Card, EmptyState, Field, ScreenTitle} from '../../components/ui';
+import {Banner, Button, Card, EmptyState, Field, ScreenTitle} from '../../components/ui';
 import {colors, spacing} from '../../theme';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import type {Patient, PatientInput, Sex} from '../../api/types';
@@ -124,8 +124,6 @@ export default function PatientsScreen() {
                   {item.phone ? ` · ${item.phone}` : ''}
                 </Text>
               </View>
-              <Badge label="Edit" tone="neutral" />
-              <View style={{width: spacing.sm}} />
               <Button label="Edit" variant="secondary" onPress={() => startEdit(item)} />
             </Card>
           )}
