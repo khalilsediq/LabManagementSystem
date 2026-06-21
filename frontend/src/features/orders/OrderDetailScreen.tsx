@@ -87,16 +87,26 @@ function ResultRow({orderId, item, saving}: {orderId: string; item: OrderTest; s
   const dispatch = useAppDispatch();
   const numeric = item.result_type === 'numeric';
   const existing = item.result;
-  const [value, setValue] = useState(
-    existing ? (numeric ? String(existing.value_numeric ?? '') : existing.value_text ?? '') : '',
-  );
+  const initial = existing ? (numeric ? String(existing.value_numeric ?? '') : existing.value_text ?? '') : '';
+  const [value, setValue] = useState(initial);
+
+  // Re-sync the field when the order is refreshed (e.g. after saving a result),
+  // so it shows the canonical saved value rather than a stale local one.
+  useEffect(() => {
+    setValue(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id, existing]);
 
   const save = () => {
     dispatch(
       enterResult({
         orderId,
         orderTestId: item.id,
-        input: numeric ? {value_numeric: Number(value)} : {value_text: value},
+        // Empty numeric input must be null, not Number('') === 0, which would
+        // store a spurious 0 instead of being rejected as "value required".
+        input: numeric
+          ? {value_numeric: value.trim() === '' ? null : Number(value)}
+          : {value_text: value},
       }),
     );
   };

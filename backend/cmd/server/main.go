@@ -150,6 +150,9 @@ func serve(cfg config.Config) error {
 		Addr:              cfg.HTTPAddr,
 		Handler:           srv.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second, // bound slow-read (Slowloris) on the body
+		WriteTimeout:      30 * time.Second, // bound slow-read of the response
+		IdleTimeout:       60 * time.Second, // reap idle keep-alive connections
 	}
 
 	go func() {
@@ -192,8 +195,16 @@ func validIdent(s string) bool {
 	if s == "" {
 		return false
 	}
-	for _, r := range s {
-		if !(r == '_' || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')) {
+	for i, r := range s {
+		letter := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+		if i == 0 {
+			// PostgreSQL identifiers must start with a letter or underscore.
+			if !(letter || r == '_') {
+				return false
+			}
+			continue
+		}
+		if !(letter || r == '_' || (r >= '0' && r <= '9')) {
 			return false
 		}
 	}

@@ -15,7 +15,12 @@ func patientAgeDays(dob *domain.Date, at time.Time) *int {
 	}
 	days := int(at.Sub(dob.Time).Hours() / 24)
 	if days < 0 {
-		days = 0
+		// The order predates the date of birth by a full day or more, which can
+		// only be corrupt/invalid data (a newborn ordered the same day truncates
+		// to 0, not a negative). Treat age as unknown so the result is flagged
+		// "no_range" and the data problem surfaces, rather than silently picking a
+		// neonatal range.
+		return nil
 	}
 	return &days
 }
@@ -64,7 +69,10 @@ func rangeSpecificity(rr *domain.ReferenceRange) int {
 
 // selectRange picks the most specific reference range applicable to a patient of
 // the given sex and age. Returns nil when none apply (the caller then flags the
-// result "no_range" rather than hiding the parameter).
+// result "no_range" rather than hiding the parameter). On a specificity tie the
+// first matching range wins (the repository returns ranges ordered by sex then
+// age bounds); two same-specificity ranges that both apply to one patient would
+// indicate overlapping ranges, which is a catalog data error.
 func selectRange(ranges []domain.ReferenceRange, patientSex string, ageDays *int) *domain.ReferenceRange {
 	var best *domain.ReferenceRange
 	bestScore := -1

@@ -62,6 +62,26 @@ func TestSelectRange_MissingDOBUsesAgeAgnosticOnly(t *testing.T) {
 	}
 }
 
+func TestPatientAgeDays(t *testing.T) {
+	at := time.Date(2026, time.June, 21, 12, 0, 0, 0, time.UTC)
+
+	// Unknown DOB -> nil age.
+	if got := patientAgeDays(nil, at); got != nil {
+		t.Errorf("nil DOB should give nil age, got %v", *got)
+	}
+	// Same-day newborn truncates to 0 days (not negative, not nil).
+	dobToday := domain.NewDate(2026, time.June, 21)
+	if got := patientAgeDays(&dobToday, at); got == nil || *got != 0 {
+		t.Errorf("same-day newborn should be 0 days, got %v", got)
+	}
+	// Order predating birth by a full day or more = corrupt data -> nil (unknown),
+	// NOT 0 (which would wrongly select a neonatal range).
+	dobFuture := domain.NewDate(2030, time.January, 1)
+	if got := patientAgeDays(&dobFuture, at); got != nil {
+		t.Errorf("order predating DOB should give nil age, got %v", *got)
+	}
+}
+
 func TestFlagNumeric(t *testing.T) {
 	rr := &domain.ReferenceRange{RangeLow: fptr(70), RangeHigh: fptr(99)}
 	cases := []struct {

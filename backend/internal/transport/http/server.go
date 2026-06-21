@@ -108,14 +108,36 @@ func (s *Server) logMW(next http.Handler) http.Handler {
 	})
 }
 
+// headerTracker records whether anything has been written to the response so the
+// panic handler does not attempt to set a 500 status after the header/body has
+// already been (partially) sent — which would be a no-op and log a spurious
+// "superfluous WriteHeader" warning.
+type headerTracker struct {
+	http.ResponseWriter
+	wrote bool
+}
+
+func (h *headerTracker) WriteHeader(code int) {
+	h.wrote = true
+	h.ResponseWriter.WriteHeader(code)
+}
+
+func (h *headerTracker) Write(b []byte) (int, error) {
+	h.wrote = true
+	return h.ResponseWriter.Write(b)
+}
+
 func (s *Server) recoverMW(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ht := &headerTracker{ResponseWriter: w}
 		defer func() {
 			if rec := recover(); rec != nil {
 				log.Printf("panic: %v", rec)
-				writeJSON(w, http.StatusInternalServerError, errorBody{Error: "internal server error"})
+				if !ht.wrote {
+					writeJSON(ht, http.StatusInternalServerError, errorBody{Error: "internal server error"})
+				}
 			}
 		}()
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(ht, r)
 	})
 }

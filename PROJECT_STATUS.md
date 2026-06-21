@@ -313,3 +313,29 @@ npm run typecheck && npm test
 ```
 
 See `README.md` for the full setup and the API table.
+
+---
+
+## 12. Post-build adversarial review (multi-agent)
+
+A multi-agent review was run over the codebase (5 dimensions — Go layering, repo
+SQL, clinical flagging, transport/security, frontend — with each finding
+independently verified by a skeptic). Of 26 raised findings, the verifiers
+confirmed a handful as genuine; **all confirmed issues were fixed and the build
+re-verified** (`go build/vet/test`, `tsc`, Jest all green):
+
+| Area | Issue | Fix | Severity |
+|------|-------|-----|----------|
+| Migrations | Rollback failed once orders existed (seed deletes `tests` referenced by `order_tests`) | Reordered seed before orders/results (commit `b3fa1f7`) | high |
+| Clinical | `patientAgeDays` clamped a negative age (order predating DOB = corrupt data) to 0, selecting a neonatal range | Return `nil` (unknown age → `no_range`); regression test added | high |
+| Transport | HTTP server only had `ReadHeaderTimeout` (Slowloris/DoS exposure) | Added `ReadTimeout`/`WriteTimeout`/`IdleTimeout` | high |
+| Transport | `ensure-db` identifier check allowed a leading digit | Require leading letter/underscore (PG rule) | medium |
+| Transport | Panic handler could write a 500 after the body was already sent | Track whether headers were written; skip if so | medium |
+| Clinical | `selectRange` tie-break behavior undocumented | Documented (first match wins; overlap = catalog error) | low |
+| Frontend | `ResultRow` kept stale local state after the order refetched | Added `useEffect` to re-sync on prop change | high |
+| Frontend | Empty numeric input sent `Number('')===0` instead of null | Send `null` when empty (backend then rejects with 422) | high |
+
+Findings the verifiers correctly **dismissed** (not bugs) included: the
+exclusive age upper-bound (`>=`) is intentional and documented; `flagQualitative`
+defensive nil-handling is unreachable given DB + service constraints.
+
