@@ -86,3 +86,22 @@ func queryInt(r *http.Request, name string, def int) int {
 	}
 	return n
 }
+
+// queryBool reads a boolean query parameter ("true"/"1" => true).
+func queryBool(r *http.Request, name string) bool {
+	v := r.URL.Query().Get(name)
+	return v == "true" || v == "1"
+}
+
+// optionalUUID parses a query parameter as a UUID pointer (nil when absent).
+func optionalUUID(r *http.Request, name string) (*uuid.UUID, error) {
+	v := r.URL.Query().Get(name)
+	if v == "" {
+		return nil, nil
+	}
+	id, err := uuid.Parse(v)
+	if err != nil {
+		return nil, domain.NewValidation(name, "must be a valid UUID")
+	}
+	return &id, nil
+}

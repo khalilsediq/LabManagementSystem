@@ -6,15 +6,15 @@ import "time"
 // is produced by the service layer and consumed by the report renderer (JSON or
 // printable HTML).
 type Report struct {
-	GeneratedAt   time.Time    `json:"generated_at"`
-	Order         Order        `json:"order"`
-	Patient       Patient      `json:"patient"`
-	AgeDaysAtOrder *int        `json:"patient_age_days_at_order"`
+	GeneratedAt    time.Time    `json:"generated_at"`
+	Order          Order        `json:"order"`
+	Patient        Patient      `json:"patient"`
+	AgeDaysAtOrder *int         `json:"patient_age_days_at_order"`
 	AgeTextAtOrder string       `json:"patient_age_at_order"`
-	Lines         []ReportLine `json:"lines"`
-	AbnormalCount int          `json:"abnormal_count"`
-	ResultedCount int          `json:"resulted_count"`
-	TotalCount    int          `json:"total_count"`
+	Lines          []ReportLine `json:"lines"`
+	AbnormalCount  int          `json:"abnormal_count"`
+	ResultedCount  int          `json:"resulted_count"`
+	TotalCount     int          `json:"total_count"`
 }
 
 // ReportLine is one analyte row on the report.

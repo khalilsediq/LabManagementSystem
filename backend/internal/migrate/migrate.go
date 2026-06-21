@@ -54,6 +54,27 @@ func DownOne(ctx context.Context, db *sql.DB) (string, error) {
 	return fmt.Sprintf("down %d %s (%s)\n", r.Source.Version, r.Source.Path, r.Duration), nil
 }
 
+// Reset rolls every applied migration back to version 0 (each migration's Down
+// runs, newest first). Used to verify full reversibility.
+func Reset(ctx context.Context, db *sql.DB) (string, error) {
+	p, err := provider(db)
+	if err != nil {
+		return "", err
+	}
+	results, err := p.DownTo(ctx, 0)
+	if err != nil {
+		return "", fmt.Errorf("goose reset: %w", err)
+	}
+	if len(results) == 0 {
+		return "nothing to roll back", nil
+	}
+	out := ""
+	for _, r := range results {
+		out += fmt.Sprintf("down %d %s (%s)\n", r.Source.Version, r.Source.Path, r.Duration)
+	}
+	return out, nil
+}
+
 // Status reports each migration's applied/pending state and the current version.
 func Status(ctx context.Context, db *sql.DB) (string, error) {
 	p, err := provider(db)

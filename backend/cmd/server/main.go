@@ -111,10 +111,12 @@ func runMigrate(cfg config.Config, sub []string) error {
 		out, err = migrate.Up(ctx, db)
 	case "down":
 		out, err = migrate.DownOne(ctx, db)
+	case "reset":
+		out, err = migrate.Reset(ctx, db)
 	case "status":
 		out, err = migrate.Status(ctx, db)
 	default:
-		return fmt.Errorf("unknown migrate action %q (want up|down|status)", action)
+		return fmt.Errorf("unknown migrate action %q (want up|down|reset|status)", action)
 	}
 	if err != nil {
 		return err
@@ -166,13 +168,23 @@ func serve(cfg config.Config) error {
 }
 
 // buildDeps wires the repositories and services into the transport dependency
-// set. New features are added here as their layers land.
+// set. This is the composition root where the three layers are connected.
 func buildDeps(cfg config.Config, db *sql.DB) transport.Deps {
-	patientSvc := service.NewPatientService(postgres.NewPatientRepo(db))
+	patientRepo := postgres.NewPatientRepo(db)
+	testRepo := postgres.NewTestRepo(db)
+	panelRepo := postgres.NewPanelRepo(db)
+	orderRepo := postgres.NewOrderRepo(db)
+	resultRepo := postgres.NewResultRepo(db)
+
 	return transport.Deps{
 		CORSOrigin: cfg.CORSOrigin,
 		Health:     func(ctx context.Context) error { return db.PingContext(ctx) },
-		Patients:   patientSvc,
+		Patients:   service.NewPatientService(patientRepo),
+		Tests:      service.NewTestService(testRepo),
+		Panels:     service.NewPanelService(panelRepo),
+		Orders:     service.NewOrderService(orderRepo, panelRepo, patientRepo),
+		Results:    service.NewResultService(orderRepo, resultRepo),
+		Reports:    service.NewReportService(orderRepo),
 	}
 }
 

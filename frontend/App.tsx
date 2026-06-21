@@ -7,24 +7,31 @@ import {navigate} from './src/features/ui/uiSlice';
 import type {Screen} from './src/features/ui/uiSlice';
 import {colors, spacing} from './src/theme';
 import PatientsScreen from './src/features/patients/PatientsScreen';
+import CatalogScreen from './src/features/catalog/CatalogScreen';
+import PanelsScreen from './src/features/panels/PanelsScreen';
+import OrdersScreen from './src/features/orders/OrdersScreen';
+import OrderDetailScreen from './src/features/orders/OrderDetailScreen';
+import ReportScreen from './src/features/report/ReportScreen';
 
-const NAV: {key: Screen; label: string; phase1?: boolean}[] = [
+const NAV: {key: Screen; label: string}[] = [
   {key: 'patients', label: 'Patients'},
-  {key: 'catalog', label: 'Test Catalog', phase1: true},
-  {key: 'panels', label: 'Panels', phase1: true},
-  {key: 'orders', label: 'Orders', phase1: true},
+  {key: 'catalog', label: 'Test Catalog'},
+  {key: 'panels', label: 'Panels'},
+  {key: 'orders', label: 'Orders'},
 ];
 
 function Sidebar() {
   const dispatch = useAppDispatch();
   const screen = useAppSelector(s => s.ui.screen);
+  // Order detail/report are sub-screens of Orders; keep Orders highlighted there.
+  const activeTop: Screen = screen === 'orderDetail' || screen === 'report' || screen === 'newOrder' ? 'orders' : screen;
   return (
     <View style={styles.sidebar}>
       <Text style={styles.brand}>🧪 LabMS</Text>
       <Text style={styles.brandSub}>Lab Management System</Text>
       <View style={{height: spacing.lg}} />
       {NAV.map(item => {
-        const active = screen === item.key;
+        const active = activeTop === item.key;
         return (
           <Pressable
             key={item.key}
@@ -38,29 +45,22 @@ function Sidebar() {
   );
 }
 
-function Placeholder({title}: {title: string}) {
-  return (
-    <View style={styles.placeholder}>
-      <Text style={styles.placeholderTitle}>{title}</Text>
-      <Text style={styles.placeholderText}>
-        This screen is delivered in Phase 1 (test catalog, panels, orders, result entry and
-        reports). The Patients screen demonstrates the full Redux ↔ backend round-trip.
-      </Text>
-    </View>
-  );
-}
-
 function Content() {
   const screen = useAppSelector(s => s.ui.screen);
   switch (screen) {
     case 'patients':
       return <PatientsScreen />;
     case 'catalog':
-      return <Placeholder title="Test Catalog" />;
+      return <CatalogScreen />;
     case 'panels':
-      return <Placeholder title="Panels" />;
+      return <PanelsScreen />;
     case 'orders':
-      return <Placeholder title="Orders" />;
+    case 'newOrder':
+      return <OrdersScreen />;
+    case 'orderDetail':
+      return <OrderDetailScreen />;
+    case 'report':
+      return <ReportScreen />;
     default:
       return <PatientsScreen />;
   }
@@ -99,7 +99,4 @@ const styles = StyleSheet.create({
   navText: {color: colors.sidebarText, fontSize: 15},
   navTextActive: {color: '#fff', fontWeight: '700'},
   main: {flex: 1, padding: spacing.xl},
-  placeholder: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl},
-  placeholderTitle: {fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.sm},
-  placeholderText: {fontSize: 14, color: colors.textMuted, textAlign: 'center', maxWidth: 480, lineHeight: 20},
 });
