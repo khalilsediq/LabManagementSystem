@@ -29,13 +29,23 @@
     "@types/react": "^18.3.12",
     "@types/react-test-renderer": "^18.3.0",
     "babel-jest": "^29.7.0",
+    "esbuild": "^0.24.2",
     "jest": "^29.7.0",
+    "react-dom": "^18.3.1",
+    "react-native-web": "^0.19.13",
     "react-test-renderer": "18.3.1",
     "typescript": "5.6.3"
   },
   "jest": {
     "preset": "react-native",
-    "moduleFileExtensions": ["ts", "tsx", "js", "jsx", "json", "node"],
+    "moduleFileExtensions": [
+      "ts",
+      "tsx",
+      "js",
+      "jsx",
+      "json",
+      "node"
+    ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?|@reduxjs/toolkit|immer|redux|reselect|redux-thunk|react-redux)/)"
     ]
