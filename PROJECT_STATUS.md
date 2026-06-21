@@ -101,7 +101,7 @@ on the proven rail and does not break Phase 0.
 | **D9** | **A test is ordered once per visit** (`UNIQUE(order_id, test_id)`); a test requested both directly and via a panel collapses to one line item. | Avoids duplicate results within a visit. |
 | **D10** | **Goose runs as a library inside the server binary** (`server migrate up/down/reset/status`) rather than via the standalone `goose` CLI. | The standalone CLI pulls in many DB drivers that would not download on the build machine's flaky network; embedding migrations gives a **single offline binary** while preserving versioned up/down semantics. |
 | **D11** | **Dev database = a project-local portable PostgreSQL 16 cluster** on port **5433** (trust auth, no admin, no Windows service), data under `backend/.pgdata`. | Offline-friendly, reproducible, no system install / admin rights. See Risk R1 for production. |
-| **D12** | **A reference catalog is seeded** (migration `00007`): 14 tests, sex/age ranges, 3 panels (CBC/BMP/Lipid). | Makes the app immediately usable and demonstrates every flagging path. Reversible. |
+| **D12** | **A reference catalog is seeded** (migration `00005`, ordered **before** orders/results): 14 tests, sex/age ranges, 3 panels (CBC/BMP/Lipid). | Makes the app immediately usable and demonstrates every flagging path. Placing the seed before orders keeps rollback safe with data present (the seed's `tests`/`panels` are referenced by `order_tests` with `ON DELETE RESTRICT`, so order line items must be dropped first on rollback). |
 | **D13** | **Backend deps kept minimal:** stdlib `net/http` routing (Go 1.22 method patterns), `pgx` (via `database/sql`), `goose`, `google/uuid`. | Small, auditable dependency surface for an offline build. |
 | **D14** | **Frontend navigation is Redux-driven (no `react-navigation`).** | Fewer native modules to build for the offline Windows target; simpler. |
 | **D15** | **Qualitative results** are compared case-insensitively to the range's `normal_text` (→ `abnormal` if different); **free-text** results are never flagged. | Sensible defaults for non-numeric analytes. |
@@ -149,16 +149,24 @@ $ go test ./...
 ok  	labms/internal/service   (range selection, numeric/qualitative flags, snapshot, validation)
 ```
 
-### 6.2 Goose migrations — reversible (`up → reset → up`)
+### 6.2 Goose migrations — reversible **even with data present**
+Migration order (note: the reference-catalog **seed is `00005`, before orders/results** —
+see D12 — so that on rollback the order line items are dropped before the seed
+deletes the tests they reference):
 ```
-$ server migrate up
-up   1 00001_init_patients.sql ...   up   7 00007_seed_catalog.sql
-$ server migrate reset            # DownTo 0, every Down runs
-down 7 00007_seed_catalog.sql ... down 1 00001_init_patients.sql
-$ server migrate status  -> current DB version: 0  (all pending)
+00001_init_patients  00002_test_catalog  00003_reference_ranges  00004_panels
+00005_seed_catalog   00006_orders        00007_results
+```
+Proof, with a real order + result in the database (this previously failed with a
+`order_tests_test_id_fkey` violation before the reorder):
+```
+$ # (DB has patient + order A00010000 + a result referencing seeded tests)
+$ server migrate reset            # DownTo 0, newest Down first
+down 7 00007_results.sql   down 6 00006_orders.sql   down 5 00005_seed_catalog.sql
+down 4 00004_panels.sql    down 3 00003_reference_ranges.sql
+down 2 00002_test_catalog.sql   down 1 00001_init_patients.sql      -> exit 0
 $ server migrate up               # full re-apply
-up   1 ... up   7
-$ server migrate status  -> current DB version: 7
+up   1 ... up   7                 -> current DB version: 7
 ```
 
 ### 6.3 Patients (health + CRUD + validation + 404)
